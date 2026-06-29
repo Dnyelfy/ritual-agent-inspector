@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ritual Console — Agent Inspector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --obsidian:#0B0B10;
+    --crypt:#13131B;
+    --crypt-2:#171722;
+    --line:#26262F;
+    --bone:#ECE7DD;
+    --ash:#8A8678;
+    --ash-dim:#5C5A52;
+    --ember:#D9A05B;
+    --ember-dim:#7a5c33;
+    --pulse:#6FB3A8;
+    --danger:#C9706B;
+    --serif:"Instrument Serif",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --sans:"Hanken Grotesk",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(217,160,91,.07), transparent 60%),
+      radial-gradient(700px 600px at -5% 110%, rgba(111,179,168,.05), transparent 55%),
+      var(--obsidian);
+    color:var(--bone);
+    font-family:var(--sans);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:26px 22px 80px}
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{width:30px;height:30px;flex:none;display:block}
+  .brand h1{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.22em;margin:0;text-transform:uppercase}
+  .brand small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ash-dim);text-transform:uppercase;margin-top:2px}
+  .hgroup{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  .pill{
+    font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+    padding:7px 12px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ash);background:var(--crypt);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ash-dim);flex:none}
+  .pill.live .dot{background:var(--pulse);box-shadow:0 0 0 0 rgba(111,179,168,.5);animation:beat 2.4s infinite}
+  .pill.wrong{color:var(--danger);border-color:#3a2422}
+  .pill.wrong .dot{background:var(--danger)}
+  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(111,179,168,.45)}70%{box-shadow:0 0 0 6px rgba(111,179,168,0)}100%{box-shadow:0 0 0 0 rgba(111,179,168,0)}}
+
+  button{font-family:var(--mono);cursor:pointer;border:none;background:none;color:inherit}
+  .btn{
+    font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;
+    padding:9px 16px;border-radius:8px;border:1px solid var(--ember-dim);
+    background:linear-gradient(180deg,#1c1813,#15120d);color:var(--ember);
+    transition:border-color .15s,transform .05s;
+  }
+  .btn:hover{border-color:var(--ember)}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+  .btn.ghost{border-color:var(--line);background:var(--crypt);color:var(--bone)}
+  .btn.ghost:hover{border-color:var(--ash)}
+
+  /* pulse line under header */
+  .ekg{height:34px;margin:18px 0 4px;opacity:.9}
+  .ekg path{stroke:var(--ember);stroke-width:1.4;fill:none;opacity:.55}
+  .ekg .blip{stroke:var(--pulse);stroke-width:1.6;fill:none}
+  @media (prefers-reduced-motion:no-preference){
+    .ekg .sweep{animation:sweep 4.5s linear infinite}
+  }
+  @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+  /* hero */
+  .hero{margin:22px 0 30px}
+  .hero h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,6vw,56px);line-height:1.02;margin:0;letter-spacing:-.01em}
+  .hero h2 em{font-style:italic;color:var(--ember)}
+  .hero p{color:var(--ash);max-width:46ch;margin:14px 0 0;font-size:15px}
+
+  /* search */
+  .console{background:var(--crypt);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .field{display:flex;gap:10px;flex-wrap:wrap}
+  .field input{
+    flex:1;min-width:220px;font-family:var(--mono);font-size:14px;color:var(--bone);
+    background:var(--obsidian);border:1px solid var(--line);border-radius:9px;padding:13px 14px;letter-spacing:.01em;
+  }
+  .field input::placeholder{color:var(--ash-dim)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ash);
+    border:1px solid var(--line);background:var(--crypt-2);border-radius:999px;padding:6px 12px;transition:color .15s,border-color .15s}
+  .chip:hover{color:var(--bone);border-color:var(--ash-dim)}
+  .chip:disabled{opacity:.4;cursor:not-allowed}
+
+  .note{font-family:var(--mono);font-size:11px;color:var(--danger);margin-top:12px;min-height:14px;letter-spacing:.02em}
+
+  /* results */
+  .results{margin-top:22px;display:none}
+  .results.show{display:block}
+  .target{font-family:var(--mono);font-size:12px;color:var(--ash);word-break:break-all;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .target b{color:var(--bone);font-weight:500}
+  .target a{color:var(--ember);text-decoration:none;border-bottom:1px solid var(--ember-dim)}
+  .target a:hover{border-color:var(--ember)}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:620px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--crypt);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ash-dim)}
+  .card .v{font-family:var(--mono);font-size:24px;font-weight:500;margin-top:9px;color:var(--bone);word-break:break-word}
+  .card .v .u{font-size:13px;color:var(--ember);margin-left:6px}
+  .card .sub{font-family:var(--mono);font-size:11px;color:var(--ash);margin-top:6px}
+  .badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ash);margin-top:9px}
+  .badge.contract{color:var(--ember);border-color:var(--ember-dim)}
+  .badge.eoa{color:var(--pulse);border-color:#2f4744}
+
+  /* tx list */
+  .txwrap{margin-top:14px;background:var(--crypt);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .txhead{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .txhead span{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ash-dim)}
+  .txrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--crypt-2);font-family:var(--mono);font-size:12px}
+  .txrow:last-child{border-bottom:none}
+  .txrow a{color:var(--bone);text-decoration:none}
+  .txrow a:hover{color:var(--ember)}
+  .txrow .meta{color:var(--ash);font-size:11px;white-space:nowrap}
+  .txempty{padding:18px 16px;font-family:var(--mono);font-size:12px;color:var(--ash);line-height:1.6}
+  .txempty a{color:var(--ember);text-decoration:none;border-bottom:1px solid var(--ember-dim)}
+
+  .skeleton{color:var(--ash-dim)!important;animation:flick 1.1s ease-in-out infinite}
+  @keyframes flick{0%,100%{opacity:.4}50%{opacity:.85}}
+
+  /* footer net strip */
+  .strip{margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ash-dim);border-top:1px solid var(--line);padding-top:16px}
+  .strip b{color:var(--ash);font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="8" fill="#13131B" stroke="#26262F"/>
+        <path d="M20 9 L31 20 L20 31 L9 20 Z" fill="none" stroke="#D9A05B" stroke-width="1.6"/>
+        <path d="M20 14 L26 20 L20 26 L14 20 Z" fill="#D9A05B" opacity="0.85"/>
+      </svg>
+      <div>
+        <h1>Ritual Console</h1>
+        <small>Agent Inspector</small>
+      </div>
+    </div>
+    <div class="hgroup">
+      <span id="netPill" class="pill"><span class="dot"></span><span id="netText">offline</span></span>
+      <button id="connectBtn" class="btn">Connect wallet</button>
+    </div>
+  </header>
+
+  <svg class="ekg" viewBox="0 0 600 34" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 17 L600 17"/>
+    <g class="sweep">
+      <path class="blip" d="M-40 17 L0 17 L8 17 L14 6 L22 28 L30 17 L40 17 L80 17"/>
+    </g>
+  </svg>
+
+  <section class="hero">
+    <h2>See what <em>lives</em> on Ritual.</h2>
+    <p>Paste any agent or wallet address. The console reads its balance, outbound transactions and contract state straight from the Ritual testnet — no backend, no guesswork.</p>
+  </section>
+
+  <section class="console">
+    <div class="field">
+      <input id="addr" type="text" inputmode="text" spellcheck="false" autocomplete="off"
+             placeholder="0x… agent or wallet address" aria-label="Address to inspect" />
+      <button id="inspectBtn" class="btn">Inspect</button>
+    </div>
+    <div class="chips">
+      <button class="chip" id="chipWallet" disabled>Use my wallet</button>
+      <button class="chip" id="chipAgent">Load demo agent</button>
+      <button class="chip" id="chipClear">Clear</button>
+    </div>
+    <div class="note" id="note"></div>
+  </section>
+
+  <section class="results" id="results">
+    <div class="target">
+      <span>Inspecting</span> <b id="tAddr">—</b>
+      <a id="tExplore" href="#" target="_blank" rel="noopener">open in explorer ↗</a>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="k">Balance</div>
+        <div class="v"><span id="vBal">—</span><span class="u">RITUAL</span></div>
+        <div class="sub" id="vBalRaw">&nbsp;</div>
+      </div>
+      <div class="card">
+        <div class="k">Transactions sent</div>
+        <div class="v" id="vNonce">—</div>
+        <div class="sub">outbound tx / nonce</div>
+      </div>
+      <div class="card">
+        <div class="k">Account type</div>
+        <div class="v" id="vType">—</div>
+        <div class="sub" id="vCode">&nbsp;</div>
+      </div>
+    </div>
+
+    <div class="txwrap">
+      <div class="txhead"><span>Recent transactions</span><span id="txCount"></span></div>
+      <div id="txBody"><div class="txempty">No address inspected yet.</div></div>
+    </div>
+  </section>
+
+  <div class="strip">
+    <span>Ritual testnet · chain <b id="sChain">1979</b></span>
+    <span>latest block <b id="sBlock">—</b></span>
+    <span>rpc <b>rpc.ritualfoundation.org</b></span>
+  </div>
+</div>
+
+<script>
+const RPC = "https://rpc.ritualfoundation.org";
+const EXPLORER = "https://explorer.ritualfoundation.org";
+const CHAIN_ID = 1979, CHAIN_HEX = "0x7bb";
+const DEMO_AGENT = "0x57F74F8137d10A4bC2c2AD77ebfC47f7bb3f8b66";
+
+const $ = (id)=>document.getElementById(id);
+let account = "", reqId = 1;
+
+/* ---- raw JSON-RPC over fetch (works without a wallet) ---- */
+async function rpc(method, params=[]){
+  const r = await fetch(RPC,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({jsonrpc:"2.0",id:reqId++,method,params})
+  });
+  const j = await r.json();
+  if(j.error) throw new Error(j.error.message||"rpc error");
+  return j.result;
+}
+
+/* ---- wei (hex) -> decimal RITUAL string, no libs ---- */
+function fmtRitual(hexWei){
+  let v = BigInt(hexWei);
+  const base = 10n**18n;
+  const whole = v/base, frac = v%base;
+  let f = frac.toString().padStart(18,"0").slice(0,6).replace(/0+$/,"");
+  return f ? `${whole}.${f}` : whole.toString();
+}
+function short(a){return a.slice(0,8)+"…"+a.slice(-6);}
+
+/* ---- network status (independent of wallet) ---- */
+async function pollBlock(){
+  try{
+    const b = await rpc("eth_blockNumber");
+    $("sBlock").textContent = parseInt(b,16).toLocaleString("en-US");
+  }catch(e){ $("sBlock").textContent = "—"; }
+}
+
+/* ---- wallet ---- */
+function hasWallet(){ return typeof window.ethereum !== "undefined"; }
+
+async function connect(){
+  if(!hasWallet()){ setNote("No browser wallet found. Install MetaMask, then reload."); return; }
+  try{
+    const accts = await window.ethereum.request({method:"eth_requestAccounts"});
+    account = accts[0]||"";
+    await ensureChain();
+    await refreshNet();
+    $("connectBtn").textContent = short(account);
+    $("chipWallet").disabled = false;
+  }catch(e){ setNote(e.message||"Wallet connection was rejected."); }
+}
+
+async function ensureChain(){
+  try{
+    await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN_HEX}]});
+  }catch(e){
+    if(e.code===4902){
+      await window.ethereum.request({method:"wallet_addEthereumChain",params:[{
+        chainId:CHAIN_HEX, chainName:"Ritual Testnet",
+        nativeCurrency:{name:"Ritual",symbol:"RITUAL",decimals:18},
+        rpcUrls:[RPC], blockExplorerUrls:[EXPLORER]
+      }]});
+    }
+  }
+}
+
+async function refreshNet(){
+  const pill=$("netPill");
+  if(!account){ pill.className="pill"; $("netText").textContent="offline"; return; }
+  let cid="0x0";
+  try{ cid = await window.ethereum.request({method:"eth_chainId"}); }catch(e){}
+  if(parseInt(cid,16)===CHAIN_ID){
+    pill.className="pill live"; $("netText").textContent="Ritual testnet";
+  }else{
+    pill.className="pill wrong"; $("netText").textContent="wrong network";
+  }
+}
+
+/* ---- the core: inspect an address with standard RPC ---- */
+function setNote(m){ $("note").textContent = m||""; }
+
+function isAddr(a){ return /^0x[0-9a-fA-F]{40}$/.test(a); }
+
+async function inspect(addr){
+  addr = (addr||"").trim();
+  if(!isAddr(addr)){ setNote("That doesn't look like a 0x address (40 hex chars)."); return; }
+  setNote("");
+  $("results").classList.add("show");
+  $("tAddr").textContent = addr;
+  $("tExplore").href = `${EXPLORER}/address/${addr}`;
+  // skeletons
+  ["vBal","vNonce","vType"].forEach(id=>{$(id).textContent="…";$(id).classList.add("skeleton");});
+  $("vBalRaw").innerHTML="&nbsp;"; $("vCode").innerHTML="&nbsp;";
+
+  try{
+    const [bal,nonce,code] = await Promise.all([
+      rpc("eth_getBalance",[addr,"latest"]),
+      rpc("eth_getTransactionCount",[addr,"latest"]),
+      rpc("eth_getCode",[addr,"latest"])
+    ]);
+    ["vBal","vNonce","vType"].forEach(id=>$(id).classList.remove("skeleton"));
+
+    $("vBal").textContent = fmtRitual(bal);
+    $("vBalRaw").textContent = BigInt(bal).toString()+" wei";
+
+    $("vNonce").textContent = parseInt(nonce,16).toLocaleString("en-US");
+
+    const isContract = code && code!=="0x";
+    if(isContract){
+      const bytes = (code.length-2)/2;
+      $("vType").innerHTML = `Contract <span class="badge contract">deployed</span>`;
+      $("vCode").textContent = `${bytes.toLocaleString("en-US")} bytes of bytecode`;
+    }else{
+      $("vType").innerHTML = `Wallet <span class="badge eoa">EOA</span>`;
+      $("vCode").textContent = `no contract code`;
+    }
+  }catch(e){
+    ["vBal","vNonce","vType"].forEach(id=>{$(id).classList.remove("skeleton");$(id).textContent="—";});
+    setNote("Couldn't reach the Ritual RPC just now. Check your connection and try again.");
+  }
+
+  loadTxs(addr);
+}
+
+/* ---- best-effort tx list via the explorer API (Blockscout-style) ----
+   Standard JSON-RPC can't list an address's history, so this asks the
+   explorer. If it's blocked by CORS or unavailable, we fall back to a
+   direct explorer link instead of pretending. ---- */
+async function loadTxs(addr){
+  const body=$("txBody"), count=$("txCount");
+  body.innerHTML = `<div class="txempty skeleton">Loading transactions…</div>`;
+  count.textContent = "";
+  const explore = `${EXPLORER}/address/${addr}`;
+
+  const endpoints = [
+    `${EXPLORER}/api/v2/addresses/${addr}/transactions?filter=to%20%7C%20from`,
+    `${EXPLORER}/api?module=account&action=txlist&address=${addr}&sort=desc&page=1&offset=10`
+  ];
+
+  for(const url of endpoints){
+    try{
+      const r = await fetch(url,{headers:{accept:"application/json"}});
+      if(!r.ok) continue;
+      const j = await r.json();
+      const items = j.items || j.result;
+      if(!Array.isArray(items)) continue;
+      if(items.length===0){
+        body.innerHTML = `<div class="txempty">No transactions recorded for this address yet. A freshly deployed agent shows activity here once it acts on-chain. <a href="${explore}" target="_blank" rel="noopener">View on explorer ↗</a></div>`;
+        count.textContent = "0";
+        return;
+      }
+      renderTxs(items.slice(0,10), addr);
+      count.textContent = String(items.length>10?"10+":items.length);
+      return;
+    }catch(e){ /* try next */ }
+  }
+  // fallback — honest about not being able to list here
+  body.innerHTML = `<div class="txempty">The transaction list isn't readable from here (the explorer blocks cross-site reads). The full, verified history is one click away: <a href="${explore}" target="_blank" rel="noopener">open ${short(addr)} on the explorer ↗</a></div>`;
+}
+
+function renderTxs(items, self){
+  const rows = items.map(t=>{
+    const hash = t.hash || t.transaction_hash || "";
+    const ts = t.timestamp || t.timeStamp;
+    let when = "";
+    if(ts){
+      const d = (typeof ts==="string" && ts.includes("T")) ? new Date(ts) : new Date(Number(ts)*1000);
+      if(!isNaN(d)) when = d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+    }
+    const from = (t.from && (t.from.hash||t.from)) || "";
+    const dir = from && from.toLowerCase()===self.toLowerCase() ? "out" : "in";
+    return `<div class="txrow">
+      <a href="${EXPLORER}/tx/${hash}" target="_blank" rel="noopener">${short(hash)}</a>
+      <span class="meta">${dir==="out"?"sent":"recv"} · ${when||"—"}</span>
+    </div>`;
+  }).join("");
+  $("txBody").innerHTML = rows;
+}
+
+/* ---- wire up ---- */
+$("connectBtn").addEventListener("click",connect);
+$("inspectBtn").addEventListener("click",()=>inspect($("addr").value));
+$("addr").addEventListener("keydown",e=>{ if(e.key==="Enter") inspect($("addr").value); });
+$("chipWallet").addEventListener("click",()=>{ if(account){$("addr").value=account; inspect(account);} });
+$("chipAgent").addEventListener("click",()=>{ $("addr").value=DEMO_AGENT; inspect(DEMO_AGENT); });
+$("chipClear").addEventListener("click",()=>{ $("addr").value=""; $("results").classList.remove("show"); setNote(""); $("addr").focus(); });
+
+if(hasWallet()){
+  window.ethereum.on("chainChanged",refreshNet);
+  window.ethereum.on("accountsChanged",a=>{
+    account=a[0]||""; $("chipWallet").disabled=!account;
+    $("connectBtn").textContent = account?short(account):"Connect wallet"; refreshNet();
+  });
+}
+
+pollBlock(); setInterval(pollBlock, 6000);
+</script>
+</body>
+</html>
